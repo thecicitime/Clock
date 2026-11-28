@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive World Clock & Map</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #FBF9F5;
+            --text-main: #2C2A29;
+            --text-muted: #7A7672;
+            --accent-sage: #8A9A86;
+            --border-color: #E3DFD8;
+            --clock-face: #F2EFE9;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Montserrat', sans-serif;
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .widget-container {
+            position: relative;
+            width: 100%;
+            max-width: 720px;
+            background: #FFFFFF;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            overflow: hidden;
+        }
+
+        /* Interactive Map Stage */
+        .map-stage {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 2 / 1;
+            background-color: #F4F2EE;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 첨부하신 3D 세계 지도 이미지 경로를 src에 넣어주세요 */
+        .world-map-img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.85;
+            pointer-events: none;
+        }
+
+        /* Map Clickable Hotspots */
+        .map-pin {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(44, 42, 41, 0.35);
+            border: 1.5px solid #FFFFFF;
+            transform: translate(-50%, -50%);
+            cursor: pointer;
+            z-index: 4;
+            transition: all 0.2s ease;
+        }
+
+        .map-pin:hover {
+            background: var(--accent-sage);
+            transform: translate(-50%, -50%) scale(1.3);
+        }
+
+        .map-pin::after {
+            content: attr(data-label);
+            position: absolute;
+            bottom: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(44, 42, 41, 0.85);
+            color: #FFFFFF;
+            font-size: 0.65rem;
+            padding: 3px 6px;
+            border-radius: 4px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .map-pin:hover::after {
+            opacity: 1;
+        }
+
+        /* Blinking Red Laser Point */
+        .laser-dot {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #FF3B30;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 8px #FF3B30, 0 0 18px #FF3B30;
+            animation: laserPulse 1.1s infinite ease-in-out;
+            pointer-events: none;
+            z-index: 6;
+            display: none;
+        }
+
+        @keyframes laserPulse {
+            0%, 100% { opacity: 0.35; transform: translate(-50%, -50%) scale(0.85); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.45); }
+        }
+
+        /* Center Analog Clock (Always Viewer's Local Time) */
+        .clock-wrapper {
+            position: relative;
+            width: 170px;
+            height: 170px;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 10px;
+        }
+
+        .clock-top-handle {
+            position: absolute;
+            top: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 26px;
+            height: 20px;
+            border: 3.5px solid #6B6965;
+            border-bottom: none;
+            border-radius: 13px 13px 0 0;
+        }
+
+        .clock-top-knob {
+            position: absolute;
+            top: -24px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 9px;
+            height: 6px;
+            background: #595753;
+            border-radius: 3px;
+        }
+
+        .clock-outer {
+            width: 170px;
+            height: 170px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #8C8A85 0%, #4D4B47 100%);
+            padding: 7px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.18), inset 0 2px 4px rgba(255,255,255,0.25);
+        }
+
+        .clock-inner {
+            width: 100%;
+            height: 100%;
+            background-color: var(--clock-face);
+            border-radius: 50%;
+            position: relative;
+            box-shadow: inset 0 3px 8px rgba(0,0,0,0.1);
+        }
+
+        .number {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text-main);
+            padding-top: 4px;
+        }
+
+        .n1 { transform: rotate(30deg); } .n1 span { display: inline-block; transform: rotate(-30deg); }
+        .n2 { transform: rotate(60deg); } .n2 span { display: inline-block; transform: rotate(-60deg); }
+        .n3 { transform: rotate(90deg); } .n3 span { display: inline-block; transform: rotate(-90deg); }
+        .n4 { transform: rotate(120deg); } .n4 span { display: inline-block; transform: rotate(-120deg); }
+        .n5 { transform: rotate(150deg); } .n5 span { display: inline-block; transform: rotate(-150deg); }
+        .n6 { transform: rotate(180deg); } .n6 span { display: inline-block; transform: rotate(-180deg); }
+        .n7 { transform: rotate(210deg); } .n7 span { display: inline-block; transform: rotate(-210deg); }
+        .n8 { transform: rotate(240deg); } .n8 span { display: inline-block; transform: rotate(-240deg); }
+        .n9 { transform: rotate(270deg); } .n9 span { display: inline-block; transform: rotate(-270deg); }
+        .n10 { transform: rotate(300deg); } .n10 span { display: inline-block; transform: rotate(-300deg); }
+        .n11 { transform: rotate(330deg); } .n11 span { display: inline-block; transform: rotate(-330deg); }
+        .n12 { transform: rotate(0deg); } .n12 span { display: inline-block; transform: rotate(0deg); }
+
+        .hand {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom;
+            border-radius: 4px;
+            z-index: 5;
+        }
+
+        .hour-hand { width: 3.5px; height: 38px; background-color: var(--text-main); }
+        .minute-hand { width: 2.5px; height: 52px; background-color: var(--text-main); }
+        .second-hand { width: 1px; height: 58px; background-color: var(--accent-sage); z-index: 6; }
+
+        .center-dot {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 8px;
+            height: 8px;
+            background-color: var(--text-main);
+            border-radius: 50%;
+            z-index: 10;
+        }
+
+        /* Search Input & City Tags */
+        .search-section {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.8rem;
+            color: var(--text-main);
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent-sage);
+        }
+
+        .city-list-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            max-height: 70px;
+            overflow-y: auto;
+        }
+
+        .tag {
+            font-size: 0.68rem;
+            padding: 4px 9px;
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tag:hover, .tag.active {
+            background: var(--accent-sage);
+            color: #FFFFFF;
+            border-color: var(--accent-sage);
+        }
+
+        /* Bottom Side-by-Side Digital Clocks */
+        .digital-clocks-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            width: 100%;
+        }
+
+        .digital-box {
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .digital-label {
+            font-size: 0.65rem;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .digital-date {
+            font-size: 0.7rem;
+            color: var(--accent-sage);
+            font-weight: 500;
+        }
+
+        .digital-time {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-main);
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="widget-container">
+        <!-- World Map Stage with Center Analog Clock & Clickable Pins -->
+        <div class="map-stage" id="mapStage">
+            <!-- 첨부하신 3D 세계 지도 이미지 경로로 변경해 주세요 (예: ./world-map.png) -->
+            <img src="image_8b6279.png" alt="3D World Map" class="world-map-img" onerror="this.style.opacity='0'">
+
+            <!-- Blinking Red Laser Dot -->
+            <div class="laser-dot" id="laserDot"></div>
+
+            <!-- Center Analog Clock (Always Viewer's Local Time) -->
+            <div class="clock-wrapper">
+                <div class="clock-top-handle"></div>
+                <div class="clock-top-knob"></div>
+                <div class="clock-outer">
+                    <div class="clock-inner">
+                        <div class="number n1"><span>1</span></div>
+                        <div class="number n2"><span>2</span></div>
+                        <div class="number n3"><span>3</span></div>
+                        <div class="number n4"><span>4</span></div>
+                        <div class="number n5"><span>5</span></div>
+                        <div class="number n6"><span>6</span></div>
+                        <div class="number n7"><span>7</span></div>
+                        <div class="number n8"><span>8</span></div>
+                        <div class="number n9"><span>9</span></div>
+                        <div class="number n10"><span>10</span></div>
+                        <div class="number n11"><span>11</span></div>
+                        <div class="number n12"><span>12</span></div>
+
+                        <div class="hand hour-hand" id="hourHand"></div>
+                        <div class="hand minute-hand" id="minuteHand"></div>
+                        <div class="hand second-hand" id="secondHand"></div>
+                        <div class="center-dot"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Country Search Input & Dynamic City List -->
+        <div class="search-section">
+            <input type="text" id="countryInput" class="search-input" placeholder="Click a point on the map or type a country (e.g. USA, Korea, UK, France, Japan)..." autocomplete="off">
+            <div class="city-list-container" id="cityListContainer"></div>
+        </div>
+
+        <!-- Bottom Side-by-Side Digital Clocks -->
+        <div class="digital-clocks-container">
+            <div class="digital-box">
+                <span class="digital-label" id="local-title">Local Time</span>
+                <span class="digital-date" id="local-date">---</span>
+                <span class="digital-time" id="local-digital">--:--:--</span>
+            </div>
+            <div class="digital-box">
+                <span class="digital-label" id="target-title">Selected Country</span>
+                <span class="digital-date" id="target-date">---</span>
+                <span class="digital-time" id="target-digital">--:--:--</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const localTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        let selectedTimeZone = localTimeZone;
+        let selectedLabel = "Local Time";
+
+        // 3D 세계 지도(image_8b6279.png) 비율에 맞춘 전 세계 주요 국가 및 도시 좌표
+        const worldLocations = [
+            { country: "USA", city: "Los Angeles", zone: "America/Los_Angeles", x: 14, y: 45 },
+            { country: "USA", city: "Chicago", zone: "America/Chicago", x: 22, y: 42 },
+            { country: "USA", city: "New York", zone: "America/New_York", x: 27, y: 41 },
+            { country: "Canada", city: "Vancouver", zone: "America/Vancouver", x: 14, y: 34 },
+            { country: "Canada", city: "Toronto", zone: "America/Toronto", x: 25, y: 36 },
+            { country: "Mexico", city: "Mexico City", zone: "America/Mexico_City", x: 19, y: 55 },
+            { country: "Brazil", city: "São Paulo", zone: "America/Sao_Paulo", x: 33, y: 74 },
+            { country: "Argentina", city: "Buenos Aires", zone: "America/Argentina/Buenos_Aires", x: 30, y: 82 },
+            { country: "UK", city: "London", zone: "Europe/London", x: 47, y: 34 },
+            { country: "France", city: "Paris", zone: "Europe/Paris", x: 49, y: 37 },
+            { country: "Spain", city: "Madrid", zone: "Europe/Madrid", x: 46, y: 42 },
+            { country: "Germany", city: "Berlin", zone: "Europe/Berlin", x: 52, y: 35 },
+            { country: "Italy", city: "Rome", zone: "Europe/Rome", x: 52, y: 41 },
+            { country: "Switzerland", city: "Zurich", zone: "Europe/Zurich", x: 50, y: 38 },
+            { country: "Russia", city: "Moscow", zone: "Europe/Moscow", x: 60, y: 31 },
+            { country: "Egypt", city: "Cairo", zone: "Africa/Cairo", x: 57, y: 50 },
+            { country: "South Africa", city: "Johannesburg", zone: "Africa/Johannesburg", x: 56, y: 76 },
+            { country: "UAE", city: "Dubai", zone: "Asia/Dubai", x: 64, y: 52 },
+            { country: "India", city: "New Delhi", zone: "Asia/Kolkata", x: 70, y: 50 },
+            { country: "Thailand", city: "Bangkok", zone: "Asia/Bangkok", x: 76, y: 57 },
+            { country: "Singapore", city: "Singapore", zone: "Asia/Singapore", x: 77, y: 65 },
+            { country: "China", city: "Beijing", zone: "Asia/Shanghai", x: 80, y: 43 },
+            { country: "China", city: "Shanghai", zone: "Asia/Shanghai", x: 82, y: 49 },
+            { country: "South Korea", city: "Seoul", zone: "Asia/Seoul", x: 84, y: 45 },
+            { country: "Japan", city: "Tokyo", zone: "Asia/Tokyo", x: 88, y: 46 },
+            { country: "Australia", city: "Perth", zone: "Australia/Perth", x: 81, y: 76 },
+            { country: "Australia", city: "Sydney", zone: "Australia/Sydney", x: 91, y: 78 },
+            { country: "New Zealand", city: "Auckland", zone: "Pacific/Auckland", x: 97, y: 85 }
+        ];
+
+        const mapStage = document.getElementById('mapStage');
+        const laserDot = document.getElementById('laserDot');
+        const cityListContainer = document.getElementById('cityListContainer');
+        const countryInput = document.getElementById('countryInput');
+
+        // Render Clickable Pins onto the Map
+        function initMapPins() {
+            worldLocations.forEach(loc => {
+                const pin = document.createElement('div');
+                pin.className = 'map-pin';
+                pin.style.left = `${loc.x}%`;
+                pin.style.top = `${loc.y}%`;
+                pin.setAttribute('data-label', `${loc.city}, ${loc.country}`);
+                pin.onclick = () => selectLocation(loc);
+                mapStage.appendChild(pin);
+            });
+        }
+
+        // Select a Location (from Map Click or Tag Click)
+        function selectLocation(loc) {
+            selectedTimeZone = loc.zone;
+            selectedLabel = `${loc.city} (${loc.country})`;
+
+            // Activate Laser Dot at Exact Location
+            laserDot.style.left = `${loc.x}%`;
+            laserDot.style.top = `${loc.y}%`;
+            laserDot.style.display = 'block';
+
+            updateClocks();
+        }
+
+        // Update Analog Clock (Always Local) & Both Digital Clocks
+        function updateClocks() {
+            const now = new Date();
+
+            // 1. Viewer's Local Time (Center Analog Clock + Bottom Left Digital)
+            const localParts = new Intl.DateTimeFormat('en-US', {
+                timeZone: localTimeZone,
+                hour: 'numeric',
+                minute: 'numeric',
+                second: 'numeric',
+                hour12: false
+            }).formatToParts(now);
+
+            let lHours = 0, lMinutes = 0, lSeconds = 0;
+            localParts.forEach(p => {
+                if (p.type === 'hour') lHours = parseInt(p.value, 10);
+                if (p.type === 'minute') lMinutes = parseInt(p.value, 10);
+                if (p.type === 'second') lSeconds = parseInt(p.value, 10);
+            });
+
+            // Analog Hands -> Always Local Time
+            const secDeg = (lSeconds / 60) * 360;
+            const minDeg = ((lMinutes + lSeconds / 60) / 60) * 360;
+            const hourDeg = (((lHours % 12) + lMinutes / 60) / 12) * 360;
+
+            document.getElementById('secondHand').style.transform = `translateX(-50%) rotate(${secDeg}deg)`;
+            document.getElementById('minuteHand').style.transform = `translateX(-50%) rotate(${minDeg}deg)`;
+            document.getElementById('hourHand').style.transform = `translateX(-50%) rotate(${hourDeg}deg)`;
+
+            // Bottom Left Digital (Local)
+            document.getElementById('local-title').innerText = localTimeZone.split('/').pop().replace(/_/g, ' ');
+            document.getElementById('local-date').innerText = now.toLocaleDateString('en-US', {
+                timeZone: localTimeZone, month: 'short', day: 'numeric', year: 'numeric'
+            });
+            document.getElementById('local-digital').innerText =
+                `${String(lHours).padStart(2, '0')}:${String(lMinutes).padStart(2, '0')}:${String(lSeconds).padStart(2, '0')}`;
+
+            // 2. Selected World Time (Bottom Right Digital)
+            const targetParts = new Intl.DateTimeFormat('en-US', {
+                timeZone: selectedTimeZone,
+                hour: 'numeric',
+                minute: 'numeric',
+                second: 'numeric',
+                hour12: false
+            }).formatToParts(now);
+
+            let tHours = 0, tMinutes = 0, tSeconds = 0;
+            targetParts.forEach(p => {
+                if (p.type === 'hour') tHours = parseInt(p.value, 10);
+                if (p.type === 'minute') tMinutes = parseInt(p.value, 10);
+                if (p.type === 'second') tSeconds = parseInt(p.value, 10);
+            });
+
+            document.getElementById('target-title').innerText = selectedLabel;
+            document.getElementById('target-date').innerText = now.toLocaleDateString('en-US', {
+                timeZone: selectedTimeZone, month: 'short', day: 'numeric', year: 'numeric'
+            });
+            document.getElementById('target-digital').innerText =
+                `${String(tHours).padStart(2, '0')}:${String(tMinutes).padStart(2, '0')}:${String(tSeconds).padStart(2, '0')}`;
+        }
+
+        // Filter Countries/Cities by Typing
+        countryInput.addEventListener('input', (e) => {
+            const query = e.target.value.trim().toLowerCase();
+            cityListContainer.innerHTML = '';
+
+            if (!query) return;
+
+            const matches = worldLocations.filter(loc =>
+                loc.country.toLowerCase().includes(query) ||
+                loc.city.toLowerCase().includes(query)
+            );
+
+            matches.forEach(loc => {
+                const tag = document.createElement('span');
+                tag.className = 'tag';
+                tag.innerText = `${loc.city} (${loc.country})`;
+                tag.onclick = () => {
+                    document.querySelectorAll('.tag').forEach(t => t.classList.remove('active'));
+                    tag.classList.add('active');
+                    selectLocation(loc);
+                };
+                cityListContainer.appendChild(tag);
+            });
+        });
+
+        initMapPins();
+        updateClocks();
+        setInterval(updateClocks, 1000);
+    </script>
+</body>
+</html>
