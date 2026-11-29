@@ -195,6 +195,20 @@
             50% { opacity: 1; transform: translate(-50%, -50%) scale(1.4); }
         }
 
+        .coord-badge {
+            position: absolute;
+            right: 10px;
+            bottom: 10px;
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            font-size: 0.62rem;
+            padding: 4px 8px;
+            border-radius: 5px;
+            z-index: 30;
+            pointer-events: none;
+        }
+
         .search-section {
             width: 100%;
             display: flex;
@@ -311,6 +325,7 @@
             </div>
 
             <div class="laser-dot" id="laserDot"></div>
+            <div class="coord-badge" id="coordBadge">Click map to read x, y</div>
         </div>
 
         <div class="search-section">
@@ -344,7 +359,6 @@
         let selectedTimeZone = localTimeZone;
         let selectedLabel = "Local Time";
 
-        // 실제 배경 이미지(image_01875e.jpg)의 육지 좌표에 맞춘 핀 위치
         const mapPins = [
             { country: "USA", city: "Los Angeles", zone: "America/Los_Angeles", x: 15.8, y: 40.2 },
             { country: "USA", city: "Chicago", zone: "America/Chicago", x: 21.6, y: 37.8 },
@@ -354,9 +368,9 @@
             { country: "Mexico", city: "Mexico City", zone: "America/Mexico_City", x: 19.6, y: 50.8 },
             { country: "Brazil", city: "São Paulo", zone: "America/Sao_Paulo", x: 30.8, y: 70.5 },
             { country: "Argentina", city: "Buenos Aires", zone: "America/Argentina/Buenos_Aires", x: 27.6, y: 80.5 },
-            { country: "UK", city: "London", zone: "Europe/London", x: 54.8, y: 31.4 },
-            { country: "France", city: "Paris", zone: "Europe/Paris", x: 55.8, y: 35.2 },
-            { country: "Spain", city: "Madrid", zone: "Europe/Madrid", x: 54.3, y: 39.6 },
+            { country: "UK", city: "London", zone: "Europe/London", x: 55.4, y: 31.2 },
+            { country: "France", city: "Paris", zone: "Europe/Paris", x: 56.0, y: 35.4 },
+            { country: "Spain", city: "Madrid", zone: "Europe/Madrid", x: 54.8, y: 39.8 },
             { country: "Germany", city: "Berlin", zone: "Europe/Berlin", x: 58.2, y: 33.4 },
             { country: "Italy", city: "Rome", zone: "Europe/Rome", x: 58.0, y: 39.2 },
             { country: "Russia", city: "Moscow", zone: "Europe/Moscow", x: 64.8, y: 29.5 },
@@ -369,16 +383,15 @@
             { country: "China", city: "Beijing", zone: "Asia/Shanghai", x: 83.6, y: 38.8 },
             { country: "China", city: "Shanghai", zone: "Asia/Shanghai", x: 85.2, y: 44.5 },
             { country: "South Korea", city: "Seoul", zone: "Asia/Seoul", x: 87.2, y: 40.5 },
-            { country: "Japan", city: "Tokyo", zone: "Asia/Tokyo", x: 89.5, y: 42.0 },
+            { country: "Japan", city: "Tokyo", zone: "Asia/Tokyo", x: 89.6, y: 42.4 },
             { country: "Australia", city: "Perth", zone: "Australia/Perth", x: 84.2, y: 75.5 },
             { country: "Australia", city: "Sydney", zone: "Australia/Sydney", x: 91.5, y: 77.2 },
             { country: "New Zealand", city: "Auckland", zone: "Pacific/Auckland", x: 96.8, y: 84.5 }
         ];
 
         const searchableLocations = [
-            // 1. 아시아 (Asia)
             { country: "South Korea", krCountry: "대한민국", city: "Seoul", krCity: "서울", zone: "Asia/Seoul", x: 87.2, y: 40.5 },
-            { country: "Japan", krCountry: "일본", city: "Tokyo", krCity: "도쿄", zone: "Asia/Tokyo", x: 89.5, y: 42.0 },
+            { country: "Japan", krCountry: "일본", city: "Tokyo", krCity: "도쿄", zone: "Asia/Tokyo", x: 89.6, y: 42.4 },
             { country: "China", krCountry: "중국", city: "Beijing", krCity: "베이징", zone: "Asia/Shanghai", x: 83.6, y: 38.8 },
             { country: "China", krCountry: "중국", city: "Shanghai", krCity: "상하이", zone: "Asia/Shanghai", x: 85.2, y: 44.5 },
             { country: "Taiwan", krCountry: "대만", city: "Taipei", krCity: "타이베이", zone: "Asia/Taipei", x: 86.2, y: 49.5 },
@@ -393,8 +406,6 @@
             { country: "Malaysia", krCountry: "말레이시아", city: "Kuala Lumpur", krCity: "쿠알라룸푸르", zone: "Asia/Kuala_Lumpur", x: 81.4, y: 61.2 },
             { country: "India", krCountry: "인도", city: "New Delhi", krCity: "뉴델리", zone: "Asia/Kolkata", x: 75.5, y: 48.5 },
             { country: "India", krCountry: "인도", city: "Mumbai", krCity: "뭄바이", zone: "Asia/Kolkata", x: 74.5, y: 52.8 },
-
-            // 2. 아메리카 (Americas)
             { country: "USA (East)", krCountry: "미국 (동부)", city: "New York", krCity: "뉴욕", zone: "America/New_York", x: 25.8, y: 38.8 },
             { country: "USA (East)", krCountry: "미국 (동부)", city: "Washington, D.C.", krCity: "워싱턴 D.C.", zone: "America/New_York", x: 25.0, y: 40.5 },
             { country: "USA (East)", krCountry: "미국 (동부)", city: "Miami", krCity: "마이애미", zone: "America/New_York", x: 24.4, y: 46.8 },
@@ -409,28 +420,22 @@
             { country: "Mexico", krCountry: "멕시코", city: "Mexico City", krCity: "멕시코시티", zone: "America/Mexico_City", x: 19.6, y: 50.8 },
             { country: "Brazil", krCountry: "브라질", city: "São Paulo", krCity: "상파울루", zone: "America/Sao_Paulo", x: 30.8, y: 70.5 },
             { country: "Argentina", krCountry: "아르헨티나", city: "Buenos Aires", krCity: "부에노스아이레스", zone: "America/Argentina/Buenos_Aires", x: 27.6, y: 80.5 },
-
-            // 3. 유럽 (Europe)
-            { country: "UK", krCountry: "영국", city: "London", krCity: "런던", zone: "Europe/London", x: 54.8, y: 31.4 },
-            { country: "France", krCountry: "프랑스", city: "Paris", krCity: "파리", zone: "Europe/Paris", x: 55.8, y: 35.2 },
+            { country: "UK", krCountry: "영국", city: "London", krCity: "런던", zone: "Europe/London", x: 55.4, y: 31.2 },
+            { country: "France", krCountry: "프랑스", city: "Paris", krCity: "파리", zone: "Europe/Paris", x: 56.0, y: 35.4 },
             { country: "Germany", krCountry: "독일", city: "Berlin", krCity: "베를린", zone: "Europe/Berlin", x: 58.2, y: 33.4 },
             { country: "Germany", krCountry: "독일", city: "Frankfurt", krCity: "프랑크푸르트", zone: "Europe/Berlin", x: 56.8, y: 34.6 },
             { country: "Italy", krCountry: "이탈리아", city: "Rome", krCity: "로마", zone: "Europe/Rome", x: 58.0, y: 39.2 },
             { country: "Italy", krCountry: "이탈리아", city: "Milan", krCity: "밀라노", zone: "Europe/Rome", x: 57.2, y: 36.8 },
-            { country: "Spain", krCountry: "스페인", city: "Madrid", krCity: "마드리드", zone: "Europe/Madrid", x: 54.3, y: 39.6 },
+            { country: "Spain", krCountry: "스페인", city: "Madrid", krCity: "마드리드", zone: "Europe/Madrid", x: 54.8, y: 39.8 },
             { country: "Spain", krCountry: "스페인", city: "Barcelona", krCity: "바르셀로나", zone: "Europe/Madrid", x: 55.2, y: 39.4 },
             { country: "Switzerland", krCountry: "스위스", city: "Zurich", krCity: "취리히", zone: "Europe/Zurich", x: 56.8, y: 36.2 },
             { country: "Netherlands", krCountry: "네덜란드", city: "Amsterdam", krCity: "암스테르담", zone: "Europe/Amsterdam", x: 56.0, y: 32.8 },
             { country: "Turkey", krCountry: "튀르키예", city: "Istanbul", krCity: "이스탄불", zone: "Europe/Istanbul", x: 61.8, y: 40.0 },
-
-            // 4. 오세아니아 (Oceania)
             { country: "Australia (East)", krCountry: "호주 (동부)", city: "Sydney", krCity: "시드니", zone: "Australia/Sydney", x: 91.5, y: 77.2 },
             { country: "Australia (East)", krCountry: "호주 (동부)", city: "Melbourne", krCity: "멜버른", zone: "Australia/Melbourne", x: 90.0, y: 79.5 },
             { country: "Australia (West)", krCountry: "호주 (서부)", city: "Perth", krCity: "퍼스", zone: "Australia/Perth", x: 84.2, y: 75.5 },
             { country: "New Zealand", krCountry: "뉴질랜드", city: "Auckland", krCity: "오클랜드", zone: "Pacific/Auckland", x: 96.8, y: 84.5 },
             { country: "Guam", krCountry: "괌", city: "Hagåtña", krCity: "하갓냐", zone: "Pacific/Guam", x: 94.2, y: 57.8 },
-
-            // 5. 중동 및 아프리카 (Middle East & Africa)
             { country: "UAE", krCountry: "아랍에미리트", city: "Dubai", krCity: "두바이", zone: "Asia/Dubai", x: 69.2, y: 49.8 },
             { country: "Saudi Arabia", krCountry: "사우디아라비아", city: "Riyadh", krCity: "리야드", zone: "Asia/Riyadh", x: 66.8, y: 50.8 },
             { country: "Egypt", krCountry: "이집트", city: "Cairo", krCity: "카이로", zone: "Africa/Cairo", x: 62.6, y: 48.8 },
@@ -441,6 +446,14 @@
         const laserDot = document.getElementById('laserDot');
         const cityListContainer = document.getElementById('cityListContainer');
         const countryInput = document.getElementById('countryInput');
+        const coordBadge = document.getElementById('coordBadge');
+
+        mapStage.addEventListener('click', (e) => {
+            const rect = mapStage.getBoundingClientRect();
+            const x = (((e.clientX - rect.left) / rect.width) * 100).toFixed(1);
+            const y = (((e.clientY - rect.top) / rect.height) * 100).toFixed(1);
+            coordBadge.textContent = `x: ${x}, y: ${y}`;
+        });
 
         function initMapPins() {
             mapPins.forEach(loc => {
