@@ -40,26 +40,45 @@
             gap: 18px;
         }
 
-        /* 배경 이미지 원본 비율에 100% 고정되는 컨테이너 */
+        /* 이미지가 없어도 찌그러지지 않도록 aspect-ratio 고정 */
         .map-stage {
             position: relative;
             width: 100%;
+            aspect-ratio: 16 / 9;
             border-radius: 12px;
             overflow: hidden;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
-            background-color: #EAE6DF;
-            line-height: 0;
+            background-color: #ECE8E1;
+            border: 1px solid var(--border-color);
         }
 
         .bg-image {
+            position: absolute;
+            inset: 0;
             width: 100%;
-            height: auto;
-            display: block;
+            height: 100%;
+            object-fit: cover;
+            display: none;
             pointer-events: none;
             user-select: none;
+            z-index: 1;
         }
 
-        /* map_and_clock.webp 속 시계 다이얼 정중앙(X: 40.05%, Y: 52.9%)에 맞춘 바늘 오버레이 */
+        .bg-image.loaded {
+            display: block;
+        }
+
+        /* 이미지가 없을 때 레이아웃을 잡아주는 깔끔한 지도 + 회중시계 가이드 */
+        .fallback-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* 회중시계 다이얼 중심(X: 40.05%, Y: 52.9%)에 맞춘 바늘 오버레이 */
         .clock-hands-overlay {
             position: absolute;
             left: 40.05%;
@@ -81,20 +100,20 @@
         }
 
         .hour-hand {
-            width: 3%;
-            height: 26%;
+            width: 3.2%;
+            height: 27%;
             background-color: #2B2A29;
         }
 
         .minute-hand {
-            width: 2%;
-            height: 38%;
+            width: 2.2%;
+            height: 39%;
             background-color: #2B2A29;
         }
 
         .second-hand {
             width: 1%;
-            height: 42%;
+            height: 43%;
             background-color: #8A9A86;
             z-index: 6;
         }
@@ -111,13 +130,13 @@
             z-index: 12;
         }
 
-        /* 지도 위 동그라미 핀 & 본문 글씨체 호버 툴팁 */
+        /* 지도 위 동그라미 핀 & 본문 글씨체(Montserrat) 호버 툴팁 */
         .map-pin {
             position: absolute;
-            width: 10px;
-            height: 10px;
+            width: 11px;
+            height: 11px;
             border-radius: 50%;
-            background-color: rgba(138, 154, 134, 0.65);
+            background-color: rgba(138, 154, 134, 0.75);
             border: 1.5px solid #FFFFFF;
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
             transform: translate(-50%, -50%);
@@ -132,19 +151,18 @@
             z-index: 25;
         }
 
-        /* 호버 시 본문 글씨체(Montserrat)로 나타나는 나라 & 도시 툴팁 */
         .map-pin::after {
             content: attr(data-tooltip);
             position: absolute;
-            bottom: 16px;
+            bottom: 17px;
             left: 50%;
             transform: translateX(-50%) translateY(4px);
-            background-color: rgba(44, 42, 41, 0.92);
+            background-color: rgba(44, 42, 41, 0.94);
             color: #FFFFFF;
             font-family: 'Montserrat', sans-serif;
             font-size: 0.72rem;
             font-weight: 400;
-            line-height: 1.2;
+            line-height: 1.25;
             letter-spacing: 0.3px;
             padding: 5px 10px;
             border-radius: 5px;
@@ -163,8 +181,8 @@
         /* 선택된 국가 위치에 깜빡이는 빨간색 레이저 포인트 */
         .laser-dot {
             position: absolute;
-            width: 10px;
-            height: 10px;
+            width: 11px;
+            height: 11px;
             background-color: #FF3B30;
             border-radius: 50%;
             transform: translate(-50%, -50%);
@@ -276,9 +294,21 @@
 <body>
 
     <div class="widget-container">
-        <!-- map_and_clock.webp 백그라운드 -->
         <div class="map-stage" id="mapStage">
-            <img src="map_and_clock.webp" alt="World Map and Pocket Watch" class="bg-image">
+            <!-- 실제 이미지가 로드되면 fallback 위에 덮어씌워집니다 -->
+            <img id="bgImage" alt="World Map and Pocket Watch" class="bg-image">
+
+            <!-- 이미지가 없거나 로컬 경로가 다를 때도 형태가 유지되도록 돕는 가이드 -->
+            <svg class="fallback-canvas" viewBox="0 0 1000 562.5" preserveAspectRatio="none">
+                <rect width="1000" height="562.5" fill="#ECE8E1" />
+                <ellipse cx="200" cy="240" rx="115" ry="70" fill="#FFFFFF" opacity="0.7" />
+                <ellipse cx="285" cy="420" rx="55" ry="95" fill="#FFFFFF" opacity="0.7" />
+                <ellipse cx="560" cy="215" rx="85" ry="55" fill="#FFFFFF" opacity="0.7" />
+                <ellipse cx="620" cy="360" rx="65" ry="85" fill="#FFFFFF" opacity="0.7" />
+                <ellipse cx="775" cy="245" rx="145" ry="85" fill="#FFFFFF" opacity="0.7" />
+                <ellipse cx="860" cy="435" rx="65" ry="42" fill="#FFFFFF" opacity="0.7" />
+                <circle cx="400.5" cy="297.6" r="54" fill="#FAF7F2" stroke="#575552" stroke-width="5" />
+            </svg>
 
             <!-- 배경 시계 다이얼 위치에 맞춘 실시간 시계 바늘 (현지 시간) -->
             <div class="clock-hands-overlay">
@@ -314,11 +344,18 @@
     </div>
 
     <script>
+        // 여기에 실제 배경 이미지 경로(./map_and_clock.webp) 또는 data URI / URL을 넣으세요.
+        const MAP_IMAGE_SRC = "./map_and_clock.webp";
+
+        const bgImageEl = document.getElementById("bgImage");
+        bgImageEl.onload = () => bgImageEl.classList.add("loaded");
+        bgImageEl.onerror = () => bgImageEl.classList.remove("loaded");
+        bgImageEl.src = MAP_IMAGE_SRC;
+
         const localTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
         let selectedTimeZone = localTimeZone;
         let selectedLabel = "Local Time";
 
-        // map_and_clock.webp 대륙 위치에 맞춘 전 세계 주요 도시 좌표(%)
         const worldLocations = [
             { country: "USA", city: "Los Angeles", zone: "America/Los_Angeles", x: 11.2, y: 44.5 },
             { country: "USA", city: "Chicago", zone: "America/Chicago", x: 18.2, y: 40.5 },
@@ -354,7 +391,6 @@
         const cityListContainer = document.getElementById('cityListContainer');
         const countryInput = document.getElementById('countryInput');
 
-        // 지도 위 동그라미 핀 생성
         function initMapPins() {
             worldLocations.forEach(loc => {
                 const pin = document.createElement('div');
@@ -367,7 +403,6 @@
             });
         }
 
-        // 국가/도시 선택 시 빨간 레이저 점 이동 및 하단 시간 업데이트
         function selectLocation(loc) {
             selectedTimeZone = loc.zone;
             selectedLabel = `${loc.city}, ${loc.country}`;
@@ -379,11 +414,9 @@
             updateClocks();
         }
 
-        // 시계 업데이트 (가운데 시계 = 현재 보고 있는 사람 현지 시간)
         function updateClocks() {
             const now = new Date();
 
-            // 1. 현지 시간
             const localParts = new Intl.DateTimeFormat('en-US', {
                 timeZone: localTimeZone,
                 hour: 'numeric',
@@ -414,7 +447,6 @@
             document.getElementById('local-digital').innerText =
                 `${String(lHours).padStart(2, '0')}:${String(lMinutes).padStart(2, '0')}:${String(lSeconds).padStart(2, '0')}`;
 
-            // 2. 선택한 나라 시간
             const targetParts = new Intl.DateTimeFormat('en-US', {
                 timeZone: selectedTimeZone,
                 hour: 'numeric',
@@ -438,7 +470,6 @@
                 `${String(tHours).padStart(2, '0')}:${String(tMinutes).padStart(2, '0')}:${String(tSeconds).padStart(2, '0')}`;
         }
 
-        // 검색창 필터링
         countryInput.addEventListener('input', (e) => {
             const query = e.target.value.trim().toLowerCase();
             cityListContainer.innerHTML = '';
