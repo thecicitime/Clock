@@ -92,25 +92,28 @@
             position: absolute;
             bottom: 50%;
             left: 50%;
-            transform-origin: bottom center;
+            transform-origin: 50% 100%;
             border-radius: 4px;
+            will-change: transform;
         }
 
         .hour-hand {
-            width: 3.2%;
-            height: 27%;
+            width: 3.4%;
+            height: 28%;
             background-color: #2B2A29;
+            z-index: 4;
         }
 
         .minute-hand {
-            width: 2.2%;
-            height: 39%;
+            width: 2.4%;
+            height: 40%;
             background-color: #2B2A29;
+            z-index: 5;
         }
 
         .second-hand {
-            width: 1%;
-            height: 43%;
+            width: 1.2%;
+            height: 44%;
             background-color: #8A9A86;
             z-index: 6;
         }
@@ -147,33 +150,32 @@
             z-index: 25;
         }
 
-        .map-pin::after {
-            content: attr(data-tooltip);
+        .center-hover-label {
             position: absolute;
-            bottom: 15px;
+            top: 14%;
             left: 50%;
-            transform: translateX(-50%) translateY(3px);
+            transform: translate(-50%, -50%);
             background-color: #FFFFFF;
             color: var(--text-muted);
             border: 1px solid var(--border-color);
             font-family: 'Montserrat', sans-serif;
-            font-size: 0.56rem;
+            font-size: 0.68rem;
             font-weight: 500;
             line-height: 1.2;
-            letter-spacing: 1px;
+            letter-spacing: 1.2px;
             text-transform: uppercase;
-            padding: 4px 8px;
-            border-radius: 5px;
+            padding: 6px 14px;
+            border-radius: 6px;
             white-space: nowrap;
             opacity: 0;
             pointer-events: none;
-            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06);
-            transition: opacity 0.18s ease, transform 0.18s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+            transition: opacity 0.16s ease;
+            z-index: 28;
         }
 
-        .map-pin:hover::after {
+        .center-hover-label.visible {
             opacity: 1;
-            transform: translateX(-50%) translateY(0);
         }
 
         .laser-dot {
@@ -317,6 +319,8 @@
                 <circle cx="396.5" cy="298.1" r="54" fill="#FAF7F2" stroke="#575552" stroke-width="5" />
             </svg>
 
+            <div class="center-hover-label" id="centerHoverLabel"></div>
+
             <div class="clock-hands-overlay">
                 <div class="hand hour-hand" id="hourHand"></div>
                 <div class="hand minute-hand" id="minuteHand"></div>
@@ -355,91 +359,93 @@
         bgImageEl.onerror = () => bgImageEl.classList.remove("loaded");
         bgImageEl.src = MAP_IMAGE_SRC;
 
-        const localTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        let selectedTimeZone = localTimeZone;
+        const localOffsetMinutes = -new Date().getTimezoneOffset();
+        const localZoneName = Intl.DateTimeFormat().resolvedOptions().timeZone || "Local Time";
+
+        let selectedOffsetMinutes = localOffsetMinutes;
         let selectedLabel = "Local Time";
 
         const mapPins = [
-            { country: "USA", city: "Los Angeles", zone: "America/Los_Angeles", x: 12.0, y: 50.1 },
-            { country: "USA", city: "Chicago", zone: "America/Chicago", x: 19.3, y: 45.6 },
-            { country: "USA", city: "New York", zone: "America/New_York", x: 23.8, y: 44.6 },
-            { country: "Canada", city: "Vancouver", zone: "America/Vancouver", x: 10.1, y: 40.9 },
-            { country: "Canada", city: "Toronto", zone: "America/Toronto", x: 21.7, y: 41.7 },
-            { country: "Mexico", city: "Mexico City", zone: "America/Mexico_City", x: 16.8, y: 58.4 },
-            { country: "Brazil", city: "São Paulo", zone: "America/Sao_Paulo", x: 28.1, y: 76.2 },
-            { country: "Argentina", city: "Buenos Aires", zone: "America/Argentina/Buenos_Aires", x: 25.8, y: 81.1 },
-            { country: "UK", city: "London", zone: "Europe/London", x: 55.7, y: 39.5 },
-            { country: "France", city: "Paris", zone: "Europe/Paris", x: 56.8, y: 42.2 },
-            { country: "Spain", city: "Madrid", zone: "Europe/Madrid", x: 54.9, y: 47.4 },
-            { country: "Germany", city: "Berlin", zone: "Europe/Berlin", x: 58.8, y: 40.4 },
-            { country: "Italy", city: "Rome", zone: "Europe/Rome", x: 58.8, y: 46.1 },
-            { country: "Russia", city: "Moscow", zone: "Europe/Moscow", x: 64.0, y: 38.4 },
-            { country: "Egypt", city: "Cairo", zone: "Africa/Cairo", x: 62.6, y: 53.4 },
-            { country: "South Africa", city: "Johannesburg", zone: "Africa/Johannesburg", x: 62.5, y: 75.4 },
-            { country: "UAE", city: "Dubai", zone: "Asia/Dubai", x: 68.5, y: 56.1 },
-            { country: "India", city: "New Delhi", zone: "Asia/Kolkata", x: 73.2, y: 56.3 },
-            { country: "Thailand", city: "Bangkok", zone: "Asia/Bangkok", x: 78.9, y: 60.1 },
-            { country: "Singapore", city: "Singapore", zone: "Asia/Singapore", x: 79.2, y: 64.8 },
-            { country: "China", city: "Beijing", zone: "Asia/Shanghai", x: 82.1, y: 47.9 },
-            { country: "China", city: "Shanghai", zone: "Asia/Shanghai", x: 83.2, y: 52.6 },
-            { country: "South Korea", city: "Seoul", zone: "Asia/Seoul", x: 84.7, y: 49.9 },
-            { country: "Japan", city: "Tokyo", zone: "Asia/Tokyo", x: 87.6, y: 50.6 },
-            { country: "Australia", city: "Perth", zone: "Australia/Perth", x: 82.3, y: 78.5 },
-            { country: "Australia", city: "Sydney", zone: "Australia/Sydney", x: 89.9, y: 78.3 },
-            { country: "New Zealand", city: "Auckland", zone: "Pacific/Auckland", x: 95.6, y: 80.7 }
+            { country: "USA", city: "Los Angeles", offset: -480, x: 12.0, y: 50.1 },
+            { country: "USA", city: "Chicago", offset: -360, x: 19.3, y: 45.6 },
+            { country: "USA", city: "New York", offset: -300, x: 23.8, y: 44.6 },
+            { country: "Canada", city: "Vancouver", offset: -480, x: 10.1, y: 40.9 },
+            { country: "Canada", city: "Toronto", offset: -300, x: 21.7, y: 41.7 },
+            { country: "Mexico", city: "Mexico City", offset: -360, x: 16.8, y: 58.4 },
+            { country: "Brazil", city: "São Paulo", offset: -180, x: 28.1, y: 76.2 },
+            { country: "Argentina", city: "Buenos Aires", offset: -180, x: 25.8, y: 81.1 },
+            { country: "UK", city: "London", offset: 0, x: 55.7, y: 39.5 },
+            { country: "France", city: "Paris", offset: 60, x: 56.8, y: 42.2 },
+            { country: "Spain", city: "Madrid", offset: 60, x: 54.9, y: 47.4 },
+            { country: "Germany", city: "Berlin", offset: 60, x: 58.8, y: 40.4 },
+            { country: "Italy", city: "Rome", offset: 60, x: 58.8, y: 46.1 },
+            { country: "Russia", city: "Moscow", offset: 180, x: 64.0, y: 38.4 },
+            { country: "Egypt", city: "Cairo", offset: 120, x: 62.6, y: 53.4 },
+            { country: "South Africa", city: "Johannesburg", offset: 120, x: 62.5, y: 75.4 },
+            { country: "UAE", city: "Dubai", offset: 240, x: 68.5, y: 56.1 },
+            { country: "India", city: "New Delhi", offset: 330, x: 73.2, y: 56.3 },
+            { country: "Thailand", city: "Bangkok", offset: 420, x: 78.9, y: 60.1 },
+            { country: "Singapore", city: "Singapore", offset: 480, x: 79.2, y: 64.8 },
+            { country: "China", city: "Beijing", offset: 480, x: 82.1, y: 47.9 },
+            { country: "China", city: "Shanghai", offset: 480, x: 83.2, y: 52.6 },
+            { country: "South Korea", city: "Seoul", offset: 540, x: 84.7, y: 49.9 },
+            { country: "Japan", city: "Tokyo", offset: 540, x: 87.6, y: 50.6 },
+            { country: "Australia", city: "Perth", offset: 480, x: 82.3, y: 78.5 },
+            { country: "Australia", city: "Sydney", offset: 660, x: 89.9, y: 78.3 },
+            { country: "New Zealand", city: "Auckland", offset: 780, x: 95.6, y: 80.7 }
         ];
 
         const searchableLocations = [
-            { country: "South Korea", krCountry: "대한민국", city: "Seoul", krCity: "서울", zone: "Asia/Seoul", x: 86.8, y: 43.2 },
-            { country: "Japan", krCountry: "일본", city: "Tokyo", krCity: "도쿄", zone: "Asia/Tokyo", x: 87.6, y: 50.6 },
-            { country: "China", krCountry: "중국", city: "Beijing", krCity: "베이징", zone: "Asia/Shanghai", x: 83.2, y: 52.6 },
-            { country: "China", krCountry: "중국", city: "Shanghai", krCity: "상하이", zone: "Asia/Shanghai", x: 84.8, y: 47.0 },
-            { country: "Taiwan", krCountry: "대만", city: "Taipei", krCity: "타이베이", zone: "Asia/Taipei", x: 85.8, y: 51.8 },
-            { country: "Hong Kong", krCountry: "홍콩", city: "Hong Kong", krCity: "홍콩", zone: "Asia/Hong_Kong", x: 83.8, y: 53.0 },
-            { country: "Singapore", krCountry: "싱가포르", city: "Singapore", krCity: "싱가포르", zone: "Asia/Singapore", x: 78.9, y: 60.1 },
-            { country: "Thailand", krCountry: "태국", city: "Bangkok", krCity: "방콕", zone: "Asia/Bangkok", x: 80.5, y: 58.2 },
-            { country: "Vietnam", krCountry: "베트남", city: "Hanoi", krCity: "하노이", zone: "Asia/Ho_Chi_Minh", x: 81.5, y: 55.0 },
-            { country: "Vietnam", krCountry: "베트남", city: "Ho Chi Minh City", krCity: "호치민", zone: "Asia/Ho_Chi_Minh", x: 81.8, y: 60.2 },
-            { country: "Indonesia", krCountry: "인도네시아", city: "Jakarta", krCity: "자카르타", zone: "Asia/Jakarta", x: 82.2, y: 69.5 },
-            { country: "Indonesia", krCountry: "인도네시아", city: "Bali", krCity: "발리", zone: "Asia/Makassar", x: 85.0, y: 70.8 },
-            { country: "Philippines", krCountry: "필리핀", city: "Manila", krCity: "마닐라", zone: "Asia/Manila", x: 86.5, y: 57.0 },
-            { country: "Malaysia", krCountry: "말레이시아", city: "Kuala Lumpur", krCity: "쿠알라룸푸르", zone: "Asia/Kuala_Lumpur", x: 80.8, y: 63.8 },
-            { country: "India", krCountry: "인도", city: "New Delhi", krCity: "뉴델리", zone: "Asia/Kolkata", x: 73.2, y: 56.3 },
-            { country: "India", krCountry: "인도", city: "Mumbai", krCity: "뭄바이", zone: "Asia/Kolkata", x: 74.0, y: 55.0 },
-            { country: "USA (East)", krCountry: "미국 (동부)", city: "New York", krCity: "뉴욕", zone: "America/New_York", x: 25.4, y: 41.0 },
-            { country: "USA (East)", krCountry: "미국 (동부)", city: "Washington, D.C.", krCity: "워싱턴 D.C.", zone: "America/New_York", x: 24.6, y: 42.8 },
-            { country: "USA (East)", krCountry: "미국 (동부)", city: "Miami", krCity: "마이애미", zone: "America/New_York", x: 24.0, y: 49.0 },
-            { country: "USA (Central)", krCountry: "미국 (중부)", city: "Chicago", krCity: "시카고", zone: "America/Chicago", x: 19.3, y: 45.6 },
-            { country: "USA (Central)", krCountry: "미국 (중부)", city: "Dallas", krCity: "댈러스", zone: "America/Chicago", x: 20.0, y: 46.2 },
-            { country: "USA (West)", krCountry: "미국 (서부)", city: "Los Angeles", krCity: "로스앤젤레스", zone: "America/Los_Angeles", x: 12.0, y: 50.1 },
-            { country: "USA (West)", krCountry: "미국 (서부)", city: "San Francisco", krCity: "샌프란시스코", zone: "America/Los_Angeles", x: 11.3, y: 47.8 },
-            { country: "USA (West)", krCountry: "미국 (서부)", city: "Seattle", krCity: "시애틀", zone: "America/Los_Angeles", x: 14.2, y: 37.5 },
-            { country: "USA (Hawaii)", krCountry: "미국 (하와이)", city: "Honolulu", krCity: "호놀룰루", zone: "Pacific/Honolulu", x: 4.5, y: 52.5 },
-            { country: "Canada", krCountry: "캐나다", city: "Toronto", krCity: "토론토", zone: "America/Toronto", x: 21.7, y: 41.7 },
-            { country: "Canada", krCountry: "캐나다", city: "Vancouver", krCity: "밴쿠버", zone: "America/Vancouver", x: 10.1, y: 40.9 },
-            { country: "Mexico", krCountry: "멕시코", city: "Mexico City", krCity: "멕시코시티", zone: "America/Mexico_City", x: 16.8, y: 58.4 },
-            { country: "Brazil", krCountry: "브라질", city: "São Paulo", krCity: "상파울루", zone: "America/Sao_Paulo", x: 31.2, y: 72.5 },
-            { country: "Argentina", krCountry: "아르헨티나", city: "Buenos Aires", krCity: "부에노스아이레스", zone: "America/Argentina/Buenos_Aires", x: 27.6, y: 82.0 },
-            { country: "UK", krCountry: "영국", city: "London", krCity: "런던", zone: "Europe/London", x: 55.7, y: 39.5 },
-            { country: "France", krCountry: "프랑스", city: "Paris", krCity: "파리", zone: "Europe/Paris", x: 56.8, y: 42.2 },
-            { country: "Germany", krCountry: "독일", city: "Berlin", krCity: "베를린", zone: "Europe/Berlin", x: 58.8, y: 40.4 },
-            { country: "Germany", krCountry: "독일", city: "Frankfurt", krCity: "프랑크푸르트", zone: "Europe/Berlin", x: 56.4, y: 36.8 },
-            { country: "Italy", krCountry: "이탈리아", city: "Rome", krCity: "로마", zone: "Europe/Rome", x: 58.8, y: 46.1 },
-            { country: "Italy", krCountry: "이탈리아", city: "Milan", krCity: "밀라노", zone: "Europe/Rome", x: 56.8, y: 39.0 },
-            { country: "Spain", krCountry: "스페인", city: "Madrid", krCity: "마드리드", zone: "Europe/Madrid", x: 54.9, y: 47.4 },
-            { country: "Spain", krCountry: "스페인", city: "Barcelona", krCity: "바르셀로나", zone: "Europe/Madrid", x: 55.2, y: 41.5 },
-            { country: "Switzerland", krCountry: "스위스", city: "Zurich", krCity: "취리히", zone: "Europe/Zurich", x: 56.4, y: 38.2 },
-            { country: "Netherlands", krCountry: "네덜란드", city: "Amsterdam", krCity: "암스테르담", zone: "Europe/Amsterdam", x: 55.8, y: 35.0 },
-            { country: "Turkey", krCountry: "튀르키예", city: "Istanbul", krCity: "이스탄불", zone: "Europe/Istanbul", x: 61.5, y: 42.0 },
-            { country: "Australia (East)", krCountry: "호주 (동부)", city: "Sydney", krCity: "시드니", zone: "Australia/Sydney", x: 89.9, y: 78.3 },
-            { country: "Australia (East)", krCountry: "호주 (동부)", city: "Melbourne", krCity: "멜버른", zone: "Australia/Melbourne", x: 90.0, y: 82.0 },
-            { country: "Australia (West)", krCountry: "호주 (서부)", city: "Perth", krCity: "퍼스", zone: "Australia/Perth", x: 82.3, y: 78.5 },
-            { country: "New Zealand", krCountry: "뉴질랜드", city: "Auckland", krCity: "오클랜드", zone: "Pacific/Auckland", x: 95.6, y: 80.7 },
-            { country: "Guam", krCountry: "괌", city: "Hagåtña", krCity: "하갓냐", zone: "Pacific/Guam", x: 94.2, y: 59.5 },
-            { country: "UAE", krCountry: "아랍에미리트", city: "Dubai", krCity: "두바이", zone: "Asia/Dubai", x: 68.5, y: 56.1 },
-            { country: "Saudi Arabia", krCountry: "사우디아라비아", city: "Riyadh", krCity: "리야드", zone: "Asia/Riyadh", x: 66.5, y: 53.0 },
-            { country: "Egypt", krCountry: "이집트", city: "Cairo", krCity: "카이로", zone: "Africa/Cairo", x: 62.6, y: 53.4 },
-            { country: "South Africa", krCountry: "남아프리카공화국", city: "Johannesburg", krCity: "요하네스버그", zone: "Africa/Johannesburg", x: 60.2, y: 75.5 }
+            { country: "South Korea", krCountry: "대한민국", city: "Seoul", krCity: "서울", offset: 540, x: 84.7, y: 49.9 },
+            { country: "Japan", krCountry: "일본", city: "Tokyo", krCity: "도쿄", offset: 540, x: 87.6, y: 50.6 },
+            { country: "China", krCountry: "중국", city: "Beijing", krCity: "베이징", offset: 480, x: 82.1, y: 47.9 },
+            { country: "China", krCountry: "중국", city: "Shanghai", krCity: "상하이", offset: 480, x: 83.2, y: 52.6 },
+            { country: "Taiwan", krCountry: "대만", city: "Taipei", krCity: "타이베이", offset: 480, x: 85.8, y: 51.8 },
+            { country: "Hong Kong", krCountry: "홍콩", city: "Hong Kong", krCity: "홍콩", offset: 480, x: 83.8, y: 53.0 },
+            { country: "Singapore", krCountry: "싱가포르", city: "Singapore", krCity: "싱가포르", offset: 480, x: 79.2, y: 64.8 },
+            { country: "Thailand", krCountry: "태국", city: "Bangkok", krCity: "방콕", offset: 420, x: 78.9, y: 60.1 },
+            { country: "Vietnam", krCountry: "베트남", city: "Hanoi", krCity: "하노이", offset: 420, x: 81.5, y: 55.0 },
+            { country: "Vietnam", krCountry: "베트남", city: "Ho Chi Minh City", krCity: "호치민", offset: 420, x: 81.8, y: 60.2 },
+            { country: "Indonesia", krCountry: "인도네시아", city: "Jakarta", krCity: "자카르타", offset: 420, x: 82.2, y: 69.5 },
+            { country: "Indonesia", krCountry: "인도네시아", city: "Bali", krCity: "발리", offset: 480, x: 85.0, y: 70.8 },
+            { country: "Philippines", krCountry: "필리핀", city: "Manila", krCity: "마닐라", offset: 480, x: 86.5, y: 57.0 },
+            { country: "Malaysia", krCountry: "말레이시아", city: "Kuala Lumpur", krCity: "쿠알라룸푸르", offset: 480, x: 80.8, y: 63.8 },
+            { country: "India", krCountry: "인도", city: "New Delhi", krCity: "뉴델리", offset: 330, x: 73.2, y: 56.3 },
+            { country: "India", krCountry: "인도", city: "Mumbai", krCity: "뭄바이", offset: 330, x: 74.0, y: 55.0 },
+            { country: "USA (East)", krCountry: "미국 (동부)", city: "New York", krCity: "뉴욕", offset: -300, x: 23.8, y: 44.6 },
+            { country: "USA (East)", krCountry: "미국 (동부)", city: "Washington, D.C.", krCity: "워싱턴 D.C.", offset: -300, x: 24.6, y: 42.8 },
+            { country: "USA (East)", krCountry: "미국 (동부)", city: "Miami", krCity: "마이애미", offset: -300, x: 24.0, y: 49.0 },
+            { country: "USA (Central)", krCountry: "미국 (중부)", city: "Chicago", krCity: "시카고", offset: -360, x: 19.3, y: 45.6 },
+            { country: "USA (Central)", krCountry: "미국 (중부)", city: "Dallas", krCity: "댈러스", offset: -360, x: 20.0, y: 46.2 },
+            { country: "USA (West)", krCountry: "미국 (서부)", city: "Los Angeles", krCity: "로스앤젤레스", offset: -480, x: 12.0, y: 50.1 },
+            { country: "USA (West)", krCountry: "미국 (서부)", city: "San Francisco", krCity: "샌프란시스코", offset: -480, x: 11.3, y: 47.8 },
+            { country: "USA (West)", krCountry: "미국 (서부)", city: "Seattle", krCity: "시애틀", offset: -480, x: 14.2, y: 37.5 },
+            { country: "USA (Hawaii)", krCountry: "미국 (하와이)", city: "Honolulu", krCity: "호놀룰루", offset: -600, x: 4.5, y: 52.5 },
+            { country: "Canada", krCountry: "캐나다", city: "Toronto", krCity: "토론토", offset: -300, x: 21.7, y: 41.7 },
+            { country: "Canada", krCountry: "캐나다", city: "Vancouver", krCity: "밴쿠버", offset: -480, x: 10.1, y: 40.9 },
+            { country: "Mexico", krCountry: "멕시코", city: "Mexico City", krCity: "멕시코시티", offset: -360, x: 16.8, y: 58.4 },
+            { country: "Brazil", krCountry: "브라질", city: "São Paulo", krCity: "상파울루", offset: -180, x: 28.1, y: 76.2 },
+            { country: "Argentina", krCountry: "아르헨티나", city: "Buenos Aires", krCity: "부에노스아이레스", offset: -180, x: 25.8, y: 81.1 },
+            { country: "UK", krCountry: "영국", city: "London", krCity: "런던", offset: 0, x: 55.7, y: 39.5 },
+            { country: "France", krCountry: "프랑스", city: "Paris", krCity: "파리", offset: 60, x: 56.8, y: 42.2 },
+            { country: "Germany", krCountry: "독일", city: "Berlin", krCity: "베를린", offset: 60, x: 58.8, y: 40.4 },
+            { country: "Germany", krCountry: "독일", city: "Frankfurt", krCity: "프랑크푸르트", offset: 60, x: 56.4, y: 36.8 },
+            { country: "Italy", krCountry: "이탈리아", city: "Rome", krCity: "로마", offset: 60, x: 58.8, y: 46.1 },
+            { country: "Italy", krCountry: "이탈리아", city: "Milan", krCity: "밀라노", offset: 60, x: 56.8, y: 39.0 },
+            { country: "Spain", krCountry: "스페인", city: "Madrid", krCity: "마드리드", offset: 60, x: 54.9, y: 47.4 },
+            { country: "Spain", krCountry: "스페인", city: "Barcelona", krCity: "바르셀로나", offset: 60, x: 55.2, y: 41.5 },
+            { country: "Switzerland", krCountry: "스위스", city: "Zurich", krCity: "취리히", offset: 60, x: 56.4, y: 38.2 },
+            { country: "Netherlands", krCountry: "네덜란드", city: "Amsterdam", krCity: "암스테르담", offset: 60, x: 55.8, y: 35.0 },
+            { country: "Turkey", krCountry: "튀르키예", city: "Istanbul", krCity: "이스탄불", offset: 180, x: 61.5, y: 42.0 },
+            { country: "Australia (East)", krCountry: "호주 (동부)", city: "Sydney", krCity: "시드니", offset: 660, x: 89.9, y: 78.3 },
+            { country: "Australia (East)", krCountry: "호주 (동부)", city: "Melbourne", krCity: "멜버른", offset: 660, x: 90.0, y: 82.0 },
+            { country: "Australia (West)", krCountry: "호주 (서부)", city: "Perth", krCity: "퍼스", offset: 480, x: 82.3, y: 78.5 },
+            { country: "New Zealand", krCountry: "뉴질랜드", city: "Auckland", krCity: "오클랜드", offset: 780, x: 95.6, y: 80.7 },
+            { country: "Guam", krCountry: "괌", city: "Hagåtña", krCity: "하갓냐", offset: 600, x: 94.2, y: 59.5 },
+            { country: "UAE", krCountry: "아랍에미리트", city: "Dubai", krCity: "두바이", offset: 240, x: 68.5, y: 56.1 },
+            { country: "Saudi Arabia", krCountry: "사우디아라비아", city: "Riyadh", krCity: "리야드", offset: 180, x: 66.5, y: 53.0 },
+            { country: "Egypt", krCountry: "이집트", city: "Cairo", krCity: "카이로", offset: 120, x: 62.6, y: 53.4 },
+            { country: "South Africa", krCountry: "남아프리카공화국", city: "Johannesburg", krCity: "요하네스버그", offset: 120, x: 62.5, y: 75.4 }
         ];
 
         const mapStage = document.getElementById('mapStage');
@@ -447,6 +453,36 @@
         const cityListContainer = document.getElementById('cityListContainer');
         const countryInput = document.getElementById('countryInput');
         const coordBadge = document.getElementById('coordBadge');
+        const centerHoverLabel = document.getElementById('centerHoverLabel');
+        const hourHand = document.getElementById('hourHand');
+        const minuteHand = document.getElementById('minuteHand');
+        const secondHand = document.getElementById('secondHand');
+        const localTitleEl = document.getElementById('local-title');
+        const localDateEl = document.getElementById('local-date');
+        const localDigitalEl = document.getElementById('local-digital');
+        const targetTitleEl = document.getElementById('target-title');
+        const targetDateEl = document.getElementById('target-date');
+        const targetDigitalEl = document.getElementById('target-digital');
+
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+        function getShiftedDate(now, offsetMinutes) {
+            return new Date(now.getTime() + offsetMinutes * 60000);
+        }
+
+        function formatShiftedTime(shifted) {
+            const h = String(shifted.getUTCHours()).padStart(2, '0');
+            const m = String(shifted.getUTCMinutes()).padStart(2, '0');
+            const s = String(shifted.getUTCSeconds()).padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        }
+
+        function formatShiftedDate(shifted) {
+            const mon = months[shifted.getUTCMonth()];
+            const day = shifted.getUTCDate();
+            const yr = shifted.getUTCFullYear();
+            return `${mon} ${day}, ${yr}`;
+        }
 
         mapStage.addEventListener('click', (e) => {
             const rect = mapStage.getBoundingClientRect();
@@ -461,14 +497,21 @@
                 pin.className = 'map-pin';
                 pin.style.left = `${loc.x}%`;
                 pin.style.top = `${loc.y}%`;
-                pin.setAttribute('data-tooltip', `${loc.country} — ${loc.city}`);
-                pin.onclick = () => selectLocation(loc);
+                const labelText = `${loc.country} — ${loc.city}`;
+                pin.addEventListener('mouseenter', () => {
+                    centerHoverLabel.textContent = labelText;
+                    centerHoverLabel.classList.add('visible');
+                });
+                pin.addEventListener('mouseleave', () => {
+                    centerHoverLabel.classList.remove('visible');
+                });
+                pin.addEventListener('click', () => selectLocation(loc));
                 mapStage.appendChild(pin);
             });
         }
 
         function selectLocation(loc) {
-            selectedTimeZone = loc.zone;
+            selectedOffsetMinutes = loc.offset;
             selectedLabel = `${loc.city}, ${loc.country}`;
 
             if (typeof loc.x === "number" && typeof loc.y === "number") {
@@ -479,63 +522,35 @@
                 laserDot.style.display = 'none';
             }
 
-            updateClocks();
+            renderClocks();
         }
 
-        function updateClocks() {
+        function renderClocks() {
             const now = new Date();
 
-            const localParts = new Intl.DateTimeFormat('en-US', {
-                timeZone: localTimeZone,
-                hour: 'numeric',
-                minute: 'numeric',
-                second: 'numeric',
-                hour12: false
-            }).formatToParts(now);
+            const localShifted = getShiftedDate(now, localOffsetMinutes);
+            localTitleEl.textContent = localZoneName.split('/').pop().replace(/_/g, ' ');
+            localDateEl.textContent = formatShiftedDate(localShifted);
+            localDigitalEl.textContent = formatShiftedTime(localShifted);
 
-            let lHours = 0, lMinutes = 0, lSeconds = 0;
-            localParts.forEach(p => {
-                if (p.type === 'hour') lHours = parseInt(p.value, 10);
-                if (p.type === 'minute') lMinutes = parseInt(p.value, 10);
-                if (p.type === 'second') lSeconds = parseInt(p.value, 10);
-            });
+            const targetShifted = getShiftedDate(now, selectedOffsetMinutes);
+            const hours = targetShifted.getUTCHours();
+            const minutes = targetShifted.getUTCMinutes();
+            const seconds = targetShifted.getUTCSeconds();
+            const ms = targetShifted.getUTCMilliseconds();
 
-            const secDeg = (lSeconds / 60) * 360;
-            const minDeg = ((lMinutes + lSeconds / 60) / 60) * 360;
-            const hourDeg = (((lHours % 12) + lMinutes / 60) / 12) * 360;
+            const smoothSeconds = seconds + ms / 1000;
+            const secDeg = smoothSeconds * 6;
+            const minDeg = (minutes + smoothSeconds / 60) * 6;
+            const hourDeg = ((hours % 12) + minutes / 60) * 30;
 
-            document.getElementById('secondHand').style.transform = `translateX(-50%) rotate(${secDeg}deg)`;
-            document.getElementById('minuteHand').style.transform = `translateX(-50%) rotate(${minDeg}deg)`;
-            document.getElementById('hourHand').style.transform = `translateX(-50%) rotate(${hourDeg}deg)`;
+            secondHand.style.transform = `translateX(-50%) rotate(${secDeg}deg)`;
+            minuteHand.style.transform = `translateX(-50%) rotate(${minDeg}deg)`;
+            hourHand.style.transform = `translateX(-50%) rotate(${hourDeg}deg)`;
 
-            document.getElementById('local-title').innerText = localTimeZone.split('/').pop().replace(/_/g, ' ');
-            document.getElementById('local-date').innerText = now.toLocaleDateString('en-US', {
-                timeZone: localTimeZone, month: 'short', day: 'numeric', year: 'numeric'
-            });
-            document.getElementById('local-digital').innerText =
-                `${String(lHours).padStart(2, '0')}:${String(lMinutes).padStart(2, '0')}:${String(lSeconds).padStart(2, '0')}`;
-
-            const targetParts = new Intl.DateTimeFormat('en-US', {
-                timeZone: selectedTimeZone,
-                hour: 'numeric',
-                minute: 'numeric',
-                second: 'numeric',
-                hour12: false
-            }).formatToParts(now);
-
-            let tHours = 0, tMinutes = 0, tSeconds = 0;
-            targetParts.forEach(p => {
-                if (p.type === 'hour') tHours = parseInt(p.value, 10);
-                if (p.type === 'minute') tMinutes = parseInt(p.value, 10);
-                if (p.type === 'second') tSeconds = parseInt(p.value, 10);
-            });
-
-            document.getElementById('target-title').innerText = selectedLabel;
-            document.getElementById('target-date').innerText = now.toLocaleDateString('en-US', {
-                timeZone: selectedTimeZone, month: 'short', day: 'numeric', year: 'numeric'
-            });
-            document.getElementById('target-digital').innerText =
-                `${String(tHours).padStart(2, '0')}:${String(tMinutes).padStart(2, '0')}:${String(tSeconds).padStart(2, '0')}`;
+            targetTitleEl.textContent = selectedLabel;
+            targetDateEl.textContent = formatShiftedDate(targetShifted);
+            targetDigitalEl.textContent = formatShiftedTime(targetShifted);
         }
 
         countryInput.addEventListener('input', (e) => {
@@ -554,19 +569,22 @@
             matches.forEach(loc => {
                 const tag = document.createElement('span');
                 tag.className = 'tag';
-                tag.innerText = `${loc.country} — ${loc.city}`;
-                tag.onclick = () => {
+                tag.textContent = `${loc.country} — ${loc.city}`;
+                tag.addEventListener('click', () => {
                     document.querySelectorAll('.tag').forEach(t => t.classList.remove('active'));
                     tag.classList.add('active');
                     selectLocation(loc);
-                };
+                });
                 cityListContainer.appendChild(tag);
             });
         });
 
         initMapPins();
-        updateClocks();
-        setInterval(updateClocks, 1000);
+        function animate() {
+            renderClocks();
+            requestAnimationFrame(animate);
+        }
+        requestAnimationFrame(animate);
     </script>
 </body>
 </html>
