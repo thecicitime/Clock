@@ -76,16 +76,15 @@
             z-index: 1;
         }
 
-        /* 배경 이미지의 기존 고정 바늘만 가리고 움직이는 바늘을 올리는 영역 */
         .clock-hands-overlay {
             position: absolute;
             left: 39.65%;
             top: 53.0%;
-            width: 13.8%;
+            width: 19.2%;
             aspect-ratio: 1 / 1;
             transform: translate(-50%, -50%);
             border-radius: 50%;
-            background-color: #F4EFE9;
+            background: transparent;
             pointer-events: none;
             z-index: 10;
         }
@@ -100,22 +99,22 @@
         }
 
         .hour-hand {
-            width: 4.5%;
-            height: 36%;
+            width: 3.2%;
+            height: 27%;
             background-color: #2B2A29;
             z-index: 11;
         }
 
         .minute-hand {
-            width: 3.1%;
-            height: 52%;
+            width: 2.2%;
+            height: 39%;
             background-color: #2B2A29;
             z-index: 12;
         }
 
         .second-hand {
-            width: 1.5%;
-            height: 58%;
+            width: 1%;
+            height: 43%;
             background-color: #8A9A86;
             z-index: 13;
             transition: none;
@@ -126,8 +125,8 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            width: 9%;
-            height: 9%;
+            width: 6.5%;
+            height: 6.5%;
             background-color: #1F1E1D;
             border-radius: 50%;
             z-index: 14;
@@ -320,7 +319,7 @@
         </div>
 
         <div class="search-section">
-            <input type="text" id="countryInput" class="search-input" placeholder="Click a dot on the map or search a country / city..." autocomplete="off">
+            <input type="text" id="countryInput" class="search-input" placeholder="Hover over a dot on the map or search a country / city..." autocomplete="off">
             <div class="city-list-container" id="cityListContainer"></div>
         </div>
 
@@ -502,7 +501,6 @@
         function updateClocks() {
             const now = new Date();
 
-            // 왼쪽 디지털: 내 로컬 시간
             const local = getTimePartsInZone(now, localTimeZone);
             document.getElementById('local-title').innerText = localTimeZone.split('/').pop().replace(/_/g, ' ');
             document.getElementById('local-date').innerText = now.toLocaleDateString('en-US', {
@@ -511,7 +509,6 @@
             document.getElementById('local-digital').innerText =
                 `${String(local.hours).padStart(2, '0')}:${String(local.minutes).padStart(2, '0')}:${String(local.seconds).padStart(2, '0')}`;
 
-            // 가운데 시계 바늘 & 오른쪽 디지털: 클릭한 지역 시간
             const target = getTimePartsInZone(now, selectedTimeZone);
             const secDeg = target.seconds * 6;
             const minDeg = (target.minutes + target.seconds / 60) * 6;
